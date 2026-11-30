@@ -8,10 +8,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.vn.laptopshop.domain.Cart;
 import com.vn.laptopshop.domain.CartDetail;
+import com.vn.laptopshop.domain.Order;
+import com.vn.laptopshop.domain.OrderDetail;
 import com.vn.laptopshop.domain.Product;
 import com.vn.laptopshop.domain.User;
 import com.vn.laptopshop.repository.CartDetailRepository;
 import com.vn.laptopshop.repository.CartRepository;
+import com.vn.laptopshop.repository.OrderDetailRepository;
+import com.vn.laptopshop.repository.OrderRepository;
 import com.vn.laptopshop.repository.ProductRepository;
 
 import jakarta.servlet.http.HttpSession;
@@ -22,12 +26,16 @@ public class ProductService{
     private final CartRepository cartRepository;
     private final CartDetailRepository cartDetailRepository;
     private final UserService userService;
+    private final OrderRepository orderRepository;
+    private final OrderDetailRepository orderDetailRepository;
 
-    public ProductService(ProductRepository productRepository, CartRepository cartRepository, final CartDetailRepository cartDetailRepository,UserService userService) {
+    public ProductService(ProductRepository productRepository, CartRepository cartRepository, final CartDetailRepository cartDetailRepository,UserService userService,OrderRepository orderRepository,OrderDetailRepository orderDetailRepository) {
         this.productRepository = productRepository;
         this.cartDetailRepository = cartDetailRepository;
         this.cartRepository = cartRepository;
         this.userService = userService;
+        this.orderRepository = orderRepository;
+        this.orderDetailRepository = orderDetailRepository;
     }
 
     public List<Product> getAllProducts() {
@@ -51,16 +59,18 @@ public class ProductService{
         }
     }
 
+    @Transactional
     public void handleAddProductToCart(String email,long id,HttpSession session){
 
         User user = this.userService.findUserByEmail(email);
         if(user != null){
              Cart cart = this.cartRepository.findByUser(user);
-            if(user.getCart() == null){
+            if(cart == null){
                 Cart otherCart = new Cart();
                 otherCart.setUser(user);
                 otherCart.setSum(0);
                 cart = this.cartRepository.save(otherCart);
+                user.setCart(cart);
             }
 
            
@@ -121,5 +131,60 @@ public class ProductService{
                 this.cartDetailRepository.save(currentCartDetail);
             }
         }
+    }
+
+    @Transactional
+    public void handlePlaceOrder(
+            User user, HttpSession session,
+            String receiverName, String receiverAddress, String receiverPhone) {
+
+        User currentUser = this.userService.getUserById(user.getId());
+        if (currentUser == null) {
+            return;
+        }
+
+        Cart cart = this.cartRepository.findByUser(currentUser);
+        if (cart != null) {
+            List<CartDetail> cartDetails = cart.getCartDetails();
+
+            if (cartDetails != null && !cartDetails.isEmpty()) {
+
+                // create order
+                Order order = new Order();
+                order.setUser(currentUser);
+                order.setReceiverName(receiverName);
+                order.setReceiverAddress(receiverAddress);
+                order.setReceiverPhone(receiverPhone);
+                order.setStatus("PENDING");
+
+                double sum = 0;
+                for (CartDetail cd : cartDetails) {
+                    sum += cd.getPrice();
+                }
+                order.setTotalPrice(sum);
+                order = this.orderRepository.save(order);
+
+                // create orderDetail
+
+                for (CartDetail cd : cartDetails) {
+                    OrderDetail orderDetail = new OrderDetail();
+                    orderDetail.setOrder(order);
+                    orderDetail.setProduct(cd.getProduct());
+                    orderDetail.setPrice(cd.getPrice());
+                    orderDetail.setQuantity(cd.getQuantity());
+
+                    this.orderDetailRepository.save(orderDetail);
+                }
+
+                this.cartDetailRepository.deleteAll(cartDetails);
+                cartDetails.clear();
+                cart.setSum(0);
+                this.cartRepository.save(cart);
+
+                // step 3 : update session
+                session.setAttribute("sum", 0);
+            }
+        }
+
     }
 }
