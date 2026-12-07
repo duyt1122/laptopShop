@@ -59,48 +59,53 @@ public class ProductService{
         }
     }
 
-    @Transactional
-    public void handleAddProductToCart(String email,long id,HttpSession session){
+    public void handleAddProductToCart(String email, long productId, HttpSession session, long quantity) {
 
-        User user = this.userService.findUserByEmail(email);
-        if(user != null){
-             Cart cart = this.cartRepository.findByUser(user);
-            if(cart == null){
+        User user = this.userService.getUserByEmail(email);
+        if (user != null) {
+            // check user đã có Cart chưa ? nếu chưa -> tạo mới
+            Cart cart = this.cartRepository.findByUser(user);
+
+            if (cart == null) {
+                // tạo mới cart
                 Cart otherCart = new Cart();
                 otherCart.setUser(user);
                 otherCart.setSum(0);
+
                 cart = this.cartRepository.save(otherCart);
-                user.setCart(cart);
             }
 
-           
+            // save cart_detail
+            // tìm product by id
 
-            Optional<Product> optionalProduct = this.productRepository.findById(id);
-            if(optionalProduct.isPresent()){
-                Product p = optionalProduct.get();
-                CartDetail oldDetail = this.cartDetailRepository.findByCartAndProduct(cart, p);
-                if(oldDetail == null){
-                  CartDetail cd = new CartDetail();
-                cd.setCart(cart);
-                cd.setProduct(p);
-                cd.setPrice(p.getPrice());
-                cd.setQuantity(1);
-                   this.cartDetailRepository.save(cd);
-                   int c = cart.getSum() + 1;
-                   cart.setSum(c);
-                   this.cartRepository.save(cart);
-                   session.setAttribute("sum", c);
-                }else{
-                    oldDetail.setQuantity(oldDetail.getQuantity() + 1);
+            Optional<Product> productOptional = this.productRepository.findById(productId);
+            if (productOptional.isPresent()) {
+                Product realProduct = productOptional.get();
+
+                // check sản phẩm đã từng được thêm vào giỏ hàng trước đây chưa ?
+                CartDetail oldDetail = this.cartDetailRepository.findByCartAndProduct(cart, realProduct);
+                //
+                if (oldDetail == null) {
+                    CartDetail cd = new CartDetail();
+                    cd.setCart(cart);
+                    cd.setProduct(realProduct);
+                    cd.setPrice(realProduct.getPrice());
+                    cd.setQuantity(quantity);
+                    this.cartDetailRepository.save(cd);
+
+                    // update cart (sum);
+                    int s = cart.getSum() + 1;
+                    cart.setSum(s);
+                    this.cartRepository.save(cart);
+                    session.setAttribute("sum", s);
+                } else {
+                    oldDetail.setQuantity(oldDetail.getQuantity() + quantity);
                     this.cartDetailRepository.save(oldDetail);
                 }
-                
 
             }
 
-            
         }
-
     }
 
     @Transactional
