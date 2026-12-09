@@ -2,6 +2,9 @@ package com.vn.laptopshop.controller.admin;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -30,9 +33,13 @@ public class ProductController {
     }
 
      @GetMapping ("/admin/product")
-    private String getProduct(Model model){
-      List<Product> products = productService.getAllProducts();
+    private String getProduct(Model model, @RequestParam(value = "page", defaultValue = "0") int page){
+        Pageable pageable = PageRequest.of(page -1 , 2);
+      Page<Product> prs = productService.getAllProducts(pageable);
+      List<Product> products = prs.getContent();
       model.addAttribute("products", products);
+      model.addAttribute("currentPage", page);
+      model.addAttribute("totalPages", prs.getTotalPages());
         return "admin/product/show";
     }
 
