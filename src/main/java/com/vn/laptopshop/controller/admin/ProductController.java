@@ -1,6 +1,7 @@
 package com.vn.laptopshop.controller.admin;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -33,7 +34,18 @@ public class ProductController {
     }
 
      @GetMapping ("/admin/product")
-    private String getProduct(Model model, @RequestParam(value = "page", defaultValue = "0") int page){
+    private String getProduct(Model model, @RequestParam(value = "page", defaultValue = "0") Optional<String> pageOptional){
+        int page = 1;
+        try{
+            if(pageOptional.isPresent()){
+                page = Integer.parseInt(pageOptional.get());
+            }else{
+                
+            }
+
+        }catch(Exception e){
+
+        }
         Pageable pageable = PageRequest.of(page -1 , 2);
       Page<Product> prs = productService.getAllProducts(pageable);
       List<Product> products = prs.getContent();
