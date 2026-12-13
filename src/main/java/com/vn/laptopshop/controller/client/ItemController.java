@@ -2,7 +2,11 @@ package com.vn.laptopshop.controller.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -137,6 +141,30 @@ public class ItemController {
         String email = (String) session.getAttribute("email");
         this.productService.handleAddProductToCart(email, id, session, quantity);
         return "redirect:/product/" + id;
+    }
+    @GetMapping("/products")
+    public String getProductsPage(Model model,@RequestParam(value = "page") Optional<String> optionalPage
+    ,@RequestParam("name") Optional<String> optionalName
+) {
+        int page = 1;
+
+        try{
+            if (optionalPage.isPresent()) {
+                page = Integer.parseInt(optionalPage.get());
+            }else{
+
+            }
+
+        }catch(Exception e){
+
+        }
+        String name = optionalName.orElse("");
+        Pageable pageable = PageRequest.of(page -1, 6);
+        Page<Product> products = productService.getAllProducts(pageable, name);
+        model.addAttribute("products", products.getContent());
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", products.getTotalPages());
+        return "client/product/show";
     }
 
 }

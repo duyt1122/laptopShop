@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import com.vn.laptopshop.domain.CartDetail;
 import com.vn.laptopshop.domain.Order;
 import com.vn.laptopshop.domain.OrderDetail;
 import com.vn.laptopshop.domain.Product;
+import com.vn.laptopshop.domain.Product_;
 import com.vn.laptopshop.domain.User;
 import com.vn.laptopshop.repository.CartDetailRepository;
 import com.vn.laptopshop.repository.CartRepository;
@@ -40,8 +42,8 @@ public class ProductService{
         this.orderDetailRepository = orderDetailRepository;
     }
 
-    public Page<Product> getAllProducts(Pageable pageable) {
-        return productRepository.findAll(pageable);
+    public Page<Product> getAllProducts(Pageable pageable, String name) {
+        return productRepository.findAll(this.nameLike(name), pageable);
     }
     public Product saveProduct(Product product) {
         return productRepository.save(product);
@@ -60,6 +62,11 @@ public class ProductService{
             return optionalProduct.get();
         }
     }
+    private Specification<Product> nameLike(String name){
+  return (root, query, criteriaBuilder) 
+      -> criteriaBuilder.like(root.get(Product_.NAME), "%"+name+"%");
+}
+
 
     public void handleAddProductToCart(String email, long productId, HttpSession session, long quantity) {
 
