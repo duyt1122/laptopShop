@@ -144,7 +144,8 @@ public class ItemController {
     }
     @GetMapping("/products")
     public String getProductsPage(Model model,@RequestParam(value = "page") Optional<String> optionalPage
-    ,@RequestParam("name") Optional<String> optionalName
+    ,@RequestParam("name") Optional<String> optionalName,
+    @RequestParam("min-price") Optional<String> optionalMinPrice
 ) {
         int page = 1;
 
@@ -159,11 +160,15 @@ public class ItemController {
 
         }
         String name = optionalName.orElse("");
-        Pageable pageable = PageRequest.of(page -1, 6);
-        Page<Product> products = productService.getAllProducts(pageable, name);
+        Pageable pageable = PageRequest.of(page -1, 60);
+        // Page<Product> products = productService.getAllProductsWithSpec(pageable, name);
+
+        double minPrice = optionalMinPrice.isPresent() ? Double.parseDouble(optionalMinPrice.get()) : 0;
+        Page<Product> products = productService.getAllProductsWithSpec(pageable, minPrice);
         model.addAttribute("products", products.getContent());
         model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", products.getTotalPages());
+        // model.addAttribute("totalPages", products.getTotalPages());
+        model.addAttribute("minPrice", minPrice);
         return "client/product/show";
     }
 

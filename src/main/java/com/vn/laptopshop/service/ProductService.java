@@ -21,6 +21,7 @@ import com.vn.laptopshop.repository.CartRepository;
 import com.vn.laptopshop.repository.OrderDetailRepository;
 import com.vn.laptopshop.repository.OrderRepository;
 import com.vn.laptopshop.repository.ProductRepository;
+import com.vn.laptopshop.service.specification.ProductSpecs;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -42,9 +43,17 @@ public class ProductService{
         this.orderDetailRepository = orderDetailRepository;
     }
 
-    public Page<Product> getAllProducts(Pageable pageable, String name) {
-        return productRepository.findAll(this.nameLike(name), pageable);
+    public Page<Product> getAllProducts(Pageable pageable) {
+        return productRepository.findAll(pageable);
     }
+    // public Page<Product> getAllProductsWithSpec(Pageable pageable, String name) {
+    //     return productRepository.findAll(ProductSpecs.nameLike(name), pageable);
+    // }
+
+    public Page<Product> getAllProductsWithSpec(Pageable pageable, double minPrice) {
+        return productRepository.findAll(ProductSpecs.minPrice(minPrice), pageable);
+    }
+    
     public Product saveProduct(Product product) {
         return productRepository.save(product);
     }
@@ -62,11 +71,6 @@ public class ProductService{
             return optionalProduct.get();
         }
     }
-    private Specification<Product> nameLike(String name){
-  return (root, query, criteriaBuilder) 
-      -> criteriaBuilder.like(root.get(Product_.NAME), "%"+name+"%");
-}
-
 
     public void handleAddProductToCart(String email, long productId, HttpSession session, long quantity) {
 
